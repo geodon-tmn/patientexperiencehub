@@ -15,6 +15,7 @@ import {
 } from '@workspace/contracts';
 import { ApiError, get, patch, post } from '@/lib/api';
 import { Button, ErrorText, Field, Input, Modal, Select, StatusBadge, TextArea, Toggle } from './ui';
+import { IntakeModal } from './intake-modal';
 
 export interface AdminType {
   id: string;
@@ -24,6 +25,7 @@ export interface AdminType {
   bookableOnline: boolean;
   active: boolean;
   sortOrder: number;
+  recallMonths: number | null;
 }
 
 export interface AvailabilityData {
@@ -100,6 +102,7 @@ export function AppointmentDialog({ appt, onClose }: { appt: AdminAppointment | 
   const [move, setMove] = useState({ date: '', time: '', typeId: '', override: false });
   const [reason, setReason] = useState('');
   const [current, setCurrent] = useState<AdminAppointment | null>(appt);
+  const [showIntake, setShowIntake] = useState(false);
 
   useEffect(() => {
     setCurrent(appt);
@@ -122,7 +125,17 @@ export function AppointmentDialog({ appt, onClose }: { appt: AdminAppointment | 
           <div className="flex flex-wrap items-center gap-3 text-[14px]">
             <StatusBadge status={a.status} />
             <span className="text-deep font-semibold">{formatLongDate(a.date)}, {formatTime12(a.time)} – {formatTime12(a.endTime)}</span>
-            <span className="text-muted">{a.typeLabel} · {a.reference} · booked {a.source === 'online' ? 'online' : 'by staff'}</span>
+            <span className="text-muted">{a.typeLabel} · {a.reference} · booked {a.source === 'online' ? 'online' : 'by staff'}{a.confirmedBy ? ` · confirmed by ${a.confirmedBy}` : ''}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+            {a.intakeSubmitted ? (
+              <Button variant="outline" onClick={() => setShowIntake(true)}>
+                {a.intakeAlerts && <span className="inline-block size-2 rounded-full bg-error" aria-hidden />}
+                View health questionnaire{a.intakeAlerts ? ' — has alerts' : ''}
+              </Button>
+            ) : (
+              <span className="text-muted">Health questionnaire not yet completed</span>
+            )}
           </div>
           <dl className="grid sm:grid-cols-3 gap-4 text-[14px]">
             <div><dt className="text-muted text-[12px]">Phone</dt><dd><a className="text-petrol font-semibold" href={`tel:${a.patient.phone.replace(/[^\d+]/g, '')}`}>{a.patient.phone}</a></dd></div>
@@ -186,6 +199,7 @@ export function AppointmentDialog({ appt, onClose }: { appt: AdminAppointment | 
             </div>
           )}
           {mode === 'view' && <ErrorText error={m.error} />}
+          <IntakeModal appointmentId={showIntake ? a.id : null} onClose={() => setShowIntake(false)} />
         </div>
       )}
     </Modal>
@@ -288,7 +302,7 @@ export function AppointmentRow({ a, onOpen, showDate }: { a: AdminAppointment; o
       </span>
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold text-deep truncate">{a.patient.fullName}</span>
-        <span className="block text-[12px] text-muted truncate">{a.typeLabel} · {a.durationMinutes} min{a.patientNotes ? ' · has note' : ''}</span>
+        <span className="block text-[12px] text-muted truncate">{a.typeLabel} · {a.durationMinutes} min{a.patientNotes ? ' · has note' : ''}{a.intakeSubmitted ? ' · form ✓' : ''}{a.intakeAlerts ? ' · ⚠ health alert' : ''}</span>
       </span>
       <StatusBadge status={a.status} />
     </button>

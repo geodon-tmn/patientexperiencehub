@@ -8,7 +8,11 @@ import {
   Clock,
   FileText,
   LayoutDashboard,
+  ListChecks,
   LogOut,
+  MessageSquareText,
+  RotateCcw,
+  Smile,
   Menu,
   ScrollText,
   Shield,
@@ -28,6 +32,10 @@ import ContentPage from './pages/content';
 import ReportsPage from './pages/reports';
 import StaffPage from './pages/staff';
 import AuditPage from './pages/audit';
+import WaitlistPage from './pages/waitlist';
+import RecallsPage from './pages/recalls';
+import FeedbackPage from './pages/feedback';
+import MessagesPage from './pages/messages';
 
 export interface Me {
   id: string;
@@ -47,6 +55,10 @@ const nav: NavItem[] = [
   { to: '/admin/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/admin/appointments', label: 'Appointments', icon: ClipboardList },
   { to: '/admin/patients', label: 'Patients', icon: Users },
+  { to: '/admin/messages', label: 'Patient messages', icon: MessageSquareText },
+  { to: '/admin/waitlist', label: 'Waiting list', icon: ListChecks },
+  { to: '/admin/recalls', label: 'Recalls', icon: RotateCcw },
+  { to: '/admin/feedback', label: 'Feedback', icon: Smile },
   { to: '/admin/availability', label: 'Availability', icon: Clock },
   { to: '/admin/content', label: 'Website content', icon: FileText },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
@@ -140,6 +152,10 @@ export default function AdminApp() {
         <Route path="patients" element={<PatientsPage />} />
         <Route path="patients/:id" element={<PatientDetailPage />} />
         <Route path="availability" element={<AvailabilityPage me={user} />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="waitlist" element={<WaitlistPage />} />
+        <Route path="recalls" element={<RecallsPage />} />
+        <Route path="feedback" element={<FeedbackPage />} />
         <Route path="content" element={<ContentPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="account" element={<ChangePasswordPage />} />

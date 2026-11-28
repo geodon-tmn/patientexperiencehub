@@ -5,6 +5,7 @@ import HomePage from '@/pages/home';
 import { AboutPage, ContactPage, NotFoundPage, PrivacyPage, ServiceDetailPage, ServicesPage } from '@/pages/content';
 import { BookPage, ConfirmationPage } from '@/pages/book';
 import { LookupPage, ManagePage } from '@/pages/manage';
+import { FeedbackPage, IntakePage, WaitlistPage } from '@/pages/release2';
 
 // The staff area is a separate bundle so patients never download it.
 const AdminApp = lazy(() => import('@/admin/AdminApp'));
@@ -31,6 +32,9 @@ function App() {
           <Route path="/book/confirmation" element={<ConfirmationPage />} />
           <Route path="/manage" element={<LookupPage />} />
           <Route path="/manage/:token" element={<ManagePage />} />
+          <Route path="/manage/:token/intake" element={<IntakePage />} />
+          <Route path="/feedback/:token" element={<FeedbackPage />} />
+          <Route path="/waitlist" element={<WaitlistPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

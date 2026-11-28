@@ -171,13 +171,13 @@ function TypesCard({ types, canEdit }: { types: AdminType[]; canEdit: boolean })
     onSuccess: () => { refresh(); setEditing(null); },
   });
   return (
-    <Card title="Appointment types" actions={canEdit && <Button variant="ghost" onClick={() => { setIsNew(true); setEditing({ id: '', label: '', hint: '', durationMinutes: 30, bookableOnline: true, active: true, sortOrder: (types.at(-1)?.sortOrder ?? 0) + 10 }); }}>Add type</Button>}>
+    <Card title="Appointment types" actions={canEdit && <Button variant="ghost" onClick={() => { setIsNew(true); setEditing({ id: '', label: '', hint: '', durationMinutes: 30, bookableOnline: true, active: true, sortOrder: (types.at(-1)?.sortOrder ?? 0) + 10, recallMonths: null }); }}>Add type</Button>}>
       <ul className="divide-y divide-line">
         {types.map((t) => (
           <li key={t.id} className="flex items-center justify-between gap-3 py-2.5 text-[14px]">
             <span>
               <span className={`font-semibold ${t.active ? 'text-deep' : 'text-muted line-through'}`}>{t.label}</span>
-              <span className="block text-[12px] text-muted">{t.durationMinutes} min · {t.bookableOnline ? 'bookable online' : 'phone only'}{t.active ? '' : ' · hidden'}</span>
+              <span className="block text-[12px] text-muted">{t.durationMinutes} min · {t.bookableOnline ? 'bookable online' : 'phone only'}{t.recallMonths ? ` · recall every ${t.recallMonths} months` : ''}{t.active ? '' : ' · hidden'}</span>
             </span>
             {canEdit && <Button variant="ghost" onClick={() => { setIsNew(false); setEditing(t); }}>Edit</Button>}
           </li>
@@ -191,6 +191,7 @@ function TypesCard({ types, canEdit }: { types: AdminType[]; canEdit: boolean })
             <Field label="Short description"><Input value={editing.hint} onChange={(e) => setEditing({ ...editing, hint: e.target.value })} /></Field>
             <Field label="Length (minutes)"><Input type="number" min={5} max={480} value={editing.durationMinutes} onChange={(e) => setEditing({ ...editing, durationMinutes: Number(e.target.value) })} /></Field>
             <Field label="Order"><Input type="number" value={editing.sortOrder} onChange={(e) => setEditing({ ...editing, sortOrder: Number(e.target.value) })} /></Field>
+            <Field label="Recall after (months)" hint="Leave blank for no routine recall."><Input type="number" min={1} max={60} value={editing.recallMonths ?? ''} onChange={(e) => setEditing({ ...editing, recallMonths: e.target.value ? Number(e.target.value) : null })} /></Field>
           </div>
           <div className="flex flex-wrap gap-4">
             <Toggle checked={editing.bookableOnline} onChange={(v) => setEditing({ ...editing, bookableOnline: v })} label="Patients can book online" />
