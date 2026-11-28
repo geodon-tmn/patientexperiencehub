@@ -1,17 +1,61 @@
-/** All service copy is PROVISIONAL and subject to clinical approval by the practice. */
-export interface Service {
-  slug: string;
-  name: string;
-  summary: string;
-  bookingType: string;
-  intro: string;
-  expect: string[];
-  prepare?: string[];
-  faqs: { q: string; a: string }[];
-  urgent?: boolean;
-}
+import { z } from 'zod';
 
-export const services: Service[] = [
+/**
+ * Website content that practice staff can edit from the admin area.
+ * Everything here is public. Defaults are used until staff save changes.
+ */
+const line = z.string().trim().max(400);
+const para = z.string().trim().max(2000);
+
+export const serviceSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]+$/).max(60),
+  name: z.string().trim().min(1).max(80),
+  summary: line,
+  intro: para,
+  bookingType: z.string().max(40).nullable().default(null),
+  expect: z.array(line).max(12),
+  prepare: z.array(line).max(12).default([]),
+  faqs: z.array(z.object({ q: line, a: para })).max(12),
+  urgent: z.boolean().default(false),
+  visible: z.boolean().default(true),
+});
+export type Service = z.infer<typeof serviceSchema>;
+
+export const contentSchema = z.object({
+  practice: z.object({
+    name: z.string().trim().min(1).max(80),
+    legalName: z.string().trim().max(120),
+    tagline: line,
+    description: para,
+    since: z.number().int().min(1900).max(2100),
+  }),
+  announcement: z.object({ enabled: z.boolean(), text: line }),
+  hero: z.object({ eyebrow: line, title: line, highlight: line, subtitle: line }),
+  trust: z.array(line).max(4),
+  comfort: z.object({ title: line, body: para }),
+  about: z.object({
+    title: line,
+    intro: para,
+    values: z.array(z.object({ title: line, body: para })).max(8),
+  }),
+  contact: z.object({
+    phoneDisplay: z.string().trim().max(40),
+    phoneE164: z.string().regex(/^\+?[0-9]{7,15}$/),
+    addressLines: z.array(line).min(1).max(4),
+    email: z.string().email().max(120).nullable(),
+    directionsUrl: z.string().url().max(500),
+  }),
+  booking: z.object({
+    intro: para,
+    policy: para,
+    confirmationNote: para,
+  }),
+  privacy: z.object({ paragraphs: z.array(para).min(1).max(20) }),
+  services: z.array(serviceSchema).max(20),
+});
+export type SiteContent = z.infer<typeof contentSchema>;
+
+export const defaultServices: Service[] = [
   {
     slug: 'check-ups-and-cleanings',
     name: 'Check-ups & Cleanings',
@@ -118,15 +162,58 @@ export const services: Service[] = [
       { q: 'What if the practice is closed?', a: 'If you have a serious medical emergency, such as difficulty breathing or swallowing, seek immediate medical attention.' },
     ],
   },
-];
+].map((s) => ({ prepare: [], urgent: false, visible: true, ...s }));
 
-export const bookingTypes = [
-  { id: 'checkup', label: 'Check-up & Cleaning', hint: 'Routine examination and clean' },
-  { id: 'filling', label: 'Filling', hint: 'Repair a tooth' },
-  { id: 'whitening', label: 'Teeth Whitening', hint: 'Consultation and treatment' },
-  { id: 'children', label: 'Children’s Dentistry', hint: 'For growing smiles' },
-  { id: 'emergency', label: 'Emergency Dental Concern', hint: 'Please call for urgent availability' },
-  { id: 'other', label: 'Other / Not sure', hint: 'We will help you decide' },
-];
-
-export const getService = (slug?: string) => services.find((s) => s.slug === slug);
+export const defaultContent: SiteContent = {
+  practice: {
+    name: 'ComfiDental',
+    legalName: 'Comfidental Inc.',
+    tagline: 'Comfort. Confidence. Care.',
+    description: 'Gentle, personalised family dentistry in Belleville, St Michael, Barbados.',
+    since: 2013,
+  },
+  announcement: { enabled: false, text: '' },
+  hero: {
+    eyebrow: 'Your family dentist in Barbados',
+    title: 'A healthier smile starts with',
+    highlight: 'comfort.',
+    subtitle: 'Gentle, personalised dental care for you and your family.',
+  },
+  trust: ['Serving Barbados since 2013', 'Care for the whole family', 'Gentle, personalised dentistry'],
+  comfort: {
+    title: 'Your comfort comes first.',
+    body: 'We understand that visiting the dentist can sometimes feel overwhelming. Our approach is centred on gentle care, clear communication and helping you feel comfortable throughout your visit.',
+  },
+  about: {
+    title: 'Dentistry that feels calm, clear and kind.',
+    intro: 'ComfiDental is a family dental practice in Belleville, St Michael. We focus on gentle care and helping every patient feel at ease.',
+    values: [
+      { title: 'Comfort at your pace', body: 'We take time to explain each step and pause whenever you need. Nervous patients are always welcome.' },
+      { title: 'Gentle family dentistry', body: 'From a child’s first visit to ongoing care in later life, we look after every member of the family.' },
+      { title: 'Clear communication', body: 'Plain language, honest options and room for your questions — before, during and after treatment.' },
+      { title: 'Part of Barbados', body: 'Caring for patients from Belleville, St Michael since 2013.' },
+    ],
+  },
+  contact: {
+    phoneDisplay: '+1 (246) 622-6634',
+    phoneE164: '+12466226634',
+    addressLines: ['Alphonso House, Corner of 2nd Avenue Belleville & George Street', 'St Michael, Barbados'],
+    email: null,
+    directionsUrl: 'https://www.google.com/maps/search/?api=1&query=Belleville%2C+St+Michael%2C+Barbados',
+  },
+  booking: {
+    intro: 'Choose the care you need and a time that suits you. Your appointment is reserved as soon as you confirm.',
+    policy: 'If you need to change or cancel, please do so at least 24 hours before your appointment using your booking link, or call the practice.',
+    confirmationNote: 'Please arrive 10 minutes early. Keep your booking reference — you will need it to change or cancel your appointment.',
+  },
+  privacy: {
+    paragraphs: [
+      'ComfiDental collects only the information needed to arrange your appointment: your name, telephone number, optional email address, the type of appointment and any short note you choose to add.',
+      'Your information is used by the practice to manage your appointments and contact you about them. It is not sold or shared for marketing.',
+      'Information is stored securely and access is limited to authorised practice staff. Activity in the staff system is logged.',
+      'You may ask the practice to see, correct or delete the information it holds about you by calling the practice.',
+      'Please do not include detailed medical information in the online booking note. Your dentist will discuss your health with you in person.',
+    ],
+  },
+  services: defaultServices,
+};

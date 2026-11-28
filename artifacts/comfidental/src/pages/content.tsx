@@ -1,12 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Navigation, Phone, Users } from 'lucide-react';
+import { AlertCircle, ArrowRight, Navigation, Phone } from 'lucide-react';
 import { site } from '@/config/site';
-import { getService, services } from '@/config/services';
-import { AppointmentCta, ContactInfo, OpeningHours, PageIntro, PrimaryButton, SectionHeading, TextLink, WhatsAppTextLink, usePageMeta } from '@/components/primitives';
+import { phoneHref, useSite } from '@/hooks/use-site';
+import { AppointmentCta, ContactInfo, OpeningHours, PageIntro, PrimaryButton, SectionHeading, TextLink, UpcomingClosures, usePageMeta } from '@/components/primitives';
 import { MapPlaceholder } from './home';
 
 export function ServicesPage() {
-  usePageMeta('Dental services | Comfidental Inc.');
+  usePageMeta('Dental services | ComfiDental');
+  const services = useSite().content.services.filter((x) => x.visible);
   return (
     <>
       <PageIntro eyebrow="Our services" title="Care for every stage of life." intro="Simple, gentle dental care for children, teens and adults. Choose a service to learn what to expect." />
@@ -32,9 +33,11 @@ export function ServicesPage() {
 
 export function ServiceDetailPage() {
   const { slug } = useParams();
-  const s = getService(slug);
-  usePageMeta(s ? `${s.name} | Comfidental Inc.` : 'Service not found | Comfidental Inc.');
-  if (!s) return <NotFoundPage />;
+  const { content, isLive } = useSite();
+  const services = content.services.filter((x) => x.visible);
+  const s = services.find((x) => x.slug === slug);
+  usePageMeta(s ? `${s.name} | ComfiDental` : 'Service not found | ComfiDental');
+  if (!s) return isLive ? <NotFoundPage /> : null;
   return (
     <>
       <section className="bg-paper border-b border-line">
@@ -46,14 +49,14 @@ export function ServiceDetailPage() {
           {s.urgent && (
             <div role="note" className="mt-8 max-w-[640px] flex gap-3 rounded-lg border border-teal-soft bg-white p-5">
               <AlertCircle className="size-5 text-petrol shrink-0 mt-0.5" aria-hidden />
-              <p className="text-[15px] text-slate">For urgent concerns please call <a href={site.contact.phoneHref} className="text-petrol font-semibold underline underline-offset-4">{site.contact.phoneDisplay}</a> to confirm availability.</p>
+              <p className="text-[15px] text-slate">For urgent concerns please call <a href={phoneHref(content)} className="text-petrol font-semibold underline underline-offset-4">{content.contact.phoneDisplay}</a> to confirm availability.</p>
             </div>
           )}
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             {s.urgent ? (
-              <a href={site.contact.phoneHref} className="btn btn-primary"><Phone className="size-4" aria-hidden />Call the practice</a>
+              <a href={phoneHref(content)} className="btn btn-primary"><Phone className="size-4" aria-hidden />Call the practice</a>
             ) : (
-              <PrimaryButton />
+              <PrimaryButton to={s.bookingType ? `/book?type=${s.bookingType}` : '/book'} />
             )}
             <Link to="/contact" className="btn btn-outline">Contact us</Link>
           </div>
@@ -70,7 +73,7 @@ export function ServiceDetailPage() {
                 ))}
               </ul>
             </div>
-            {s.prepare && (
+            {s.prepare.length > 0 && (
               <div>
                 <h2 className="text-[26px] font-semibold text-deep">How to prepare</h2>
                 <ul className="mt-6 space-y-4">
@@ -80,7 +83,7 @@ export function ServiceDetailPage() {
                 </ul>
               </div>
             )}
-            <div>
+            {s.faqs.length > 0 && <div>
               <h2 className="text-[26px] font-semibold text-deep">Frequently asked questions</h2>
               <div className="mt-6 divide-y divide-line border-y border-line">
                 {s.faqs.map((f) => (
@@ -93,7 +96,7 @@ export function ServiceDetailPage() {
                   </details>
                 ))}
               </div>
-            </div>
+            </div>}
             <p className="text-[13px] text-muted">This information is general and may not apply to everyone. Your dentist will discuss what is suitable for you.</p>
           </div>
           <aside className="lg:col-span-4 lg:col-start-9">
@@ -113,38 +116,19 @@ export function ServiceDetailPage() {
 }
 
 export function AboutPage() {
-  usePageMeta('About the practice | Comfidental Inc.');
-  const values = [
-    ['Comfort at your pace', 'We take time to explain each step and pause whenever you need. Nervous patients are always welcome.'],
-    ['Gentle family dentistry', 'From a child’s first visit to ongoing care in later life, we look after every member of the family.'],
-    ['Clear communication', 'Plain language, honest options and room for your questions — before, during and after treatment.'],
-    ['Part of Barbados', `Caring for patients from Belleville, St Michael since ${site.practice.since}.`],
-  ];
+  usePageMeta('About the practice | ComfiDental');
+  const { content } = useSite();
   return (
     <>
-      <PageIntro eyebrow="About the practice" title="Dentistry that feels calm, clear and kind." intro="Comfidental Inc. is a family dental practice in Belleville, St Michael. We focus on gentle care and helping every patient feel at ease." />
+      <PageIntro eyebrow="About the practice" title={content.about.title} intro={content.about.intro} />
       <section className="section">
         <div className="container-site grid gap-12 lg:grid-cols-12 items-start">
           <img src={site.photography.comfort.src} alt={site.photography.comfort.alt} loading="lazy" width={1536} height={1024} className="lg:col-span-6 w-full aspect-[4/3] object-cover rounded-xl bg-mist" />
           <dl className="lg:col-span-5 lg:col-start-8 space-y-10">
-            {values.map(([t, c]) => (
-              <div key={t}><dt className="text-[22px] font-semibold text-deep">{t}</dt><dd className="mt-2 text-[16px] text-muted leading-relaxed">{c}</dd></div>
+            {content.about.values.map((v) => (
+              <div key={v.title}><dt className="text-[22px] font-semibold text-deep">{v.title}</dt><dd className="mt-2 text-[16px] text-muted leading-relaxed">{v.body}</dd></div>
             ))}
           </dl>
-        </div>
-      </section>
-      <section className="section bg-paper" aria-labelledby="team-title">
-        <div className="container-site">
-          <SectionHeading id="team-title" eyebrow="Our team" title="Meet the people who care for you." intro="Team photography and clinician biographies will appear here once supplied and approved by the practice." />
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <li key={i} className="rounded-xl border border-dashed border-teal-soft bg-white p-6">
-                <div className="aspect-[4/3] rounded-lg bg-ice flex items-center justify-center text-teal-soft"><Users className="size-8" aria-hidden /></div>
-                <p className="mt-4 text-[15px] font-semibold text-deep">Team member placeholder</p>
-                <p className="text-[13px] text-muted">Awaiting verified photo and biography</p>
-              </li>
-            ))}
-          </ul>
         </div>
       </section>
       <AppointmentCta />
@@ -153,7 +137,8 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
-  usePageMeta('Contact | Comfidental Inc.');
+  usePageMeta('Contact | ComfiDental');
+  const { content } = useSite();
   return (
     <>
       <PageIntro eyebrow="Contact" title="We’re here to help." intro="Call us, find us in Belleville, or book an appointment online." />
@@ -162,15 +147,15 @@ export function ContactPage() {
           <div className="lg:col-span-5 space-y-10">
             <ContactInfo />
             <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-3">
-              <a href={site.contact.phoneHref} className="btn btn-primary"><Phone className="size-4" aria-hidden />Call the practice</a>
-              <a href={site.contact.directionsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline"><Navigation className="size-4" aria-hidden />Get directions<span className="sr-only"> (opens in a new tab)</span></a>
+              <a href={phoneHref(content)} className="btn btn-primary"><Phone className="size-4" aria-hidden />Call the practice</a>
+              <a href={content.contact.directionsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline"><Navigation className="size-4" aria-hidden />Get directions<span className="sr-only"> (opens in a new tab)</span></a>
             </div>
             <div className="rounded-xl bg-ice p-6">
-              <h2 className="text-[18px] font-semibold text-deep">Book or message</h2>
-              <p className="mt-2 text-[15px] text-muted">Choose a time online, or see how WhatsApp messaging would work.</p>
+              <h2 className="text-[18px] font-semibold text-deep">Book or manage online</h2>
+              <p className="mt-2 text-[15px] text-muted">Choose a time online, or change an existing booking with your reference.</p>
               <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">
                 <TextLink to="/book">Book an appointment</TextLink>
-                <WhatsAppTextLink />
+                <TextLink to="/manage">Change or cancel</TextLink>
               </div>
             </div>
           </div>
@@ -178,6 +163,7 @@ export function ContactPage() {
             <div className="rounded-xl border border-line p-6 md:p-8">
               <h2 className="text-[20px] font-semibold text-deep mb-2">Opening hours</h2>
               <OpeningHours />
+              <UpcomingClosures />
             </div>
             <MapPlaceholder />
           </div>
@@ -188,22 +174,15 @@ export function ContactPage() {
 }
 
 export function PrivacyPage() {
-  usePageMeta('Privacy information | Comfidental Inc.');
+  usePageMeta('Privacy notice | ComfiDental');
+  const { content } = useSite();
   return (
     <>
-      <PageIntro eyebrow="Privacy" title="Privacy information" intro="How this prototype handles information." />
+      <PageIntro eyebrow="Privacy" title="Privacy notice" intro={`How ${content.practice.name} looks after the information you share with us.`} />
       <section className="section">
-        <div className="container-site max-w-[760px] space-y-8 text-[17px] text-slate leading-relaxed">
-          <p>This website is a client demonstration prototype. A full privacy notice will be published with the live website after review by the practice.</p>
-          <div><h2 className="text-[22px] font-semibold text-deep mb-2">What this prototype does not do</h2>
-            <ul className="list-disc pl-5 space-y-2 text-muted marker:text-petrol">
-              <li>It does not store details entered in the booking demonstration. They exist only in your browser’s memory while the page is open and are cleared when you finish or leave.</li>
-              <li>It does not use cookies, local storage, analytics or tracking.</li>
-              <li>It does not send WhatsApp messages, emails or texts.</li>
-              <li>It does not book real appointments.</li>
-            </ul>
-          </div>
-          <p className="text-muted">Please use the sample patient details in the booking demonstration rather than real personal information. For questions, call <a href={site.contact.phoneHref} className="text-petrol font-semibold underline underline-offset-4">{site.contact.phoneDisplay}</a>.</p>
+        <div className="container-site max-w-[760px] space-y-6 text-[17px] text-slate leading-relaxed">
+          {content.privacy.paragraphs.map((p) => <p key={p}>{p}</p>)}
+          <p className="text-muted">Questions about your information? Call <a href={phoneHref(content)} className="text-petrol font-semibold underline underline-offset-4">{content.contact.phoneDisplay}</a>.</p>
         </div>
       </section>
     </>
@@ -211,7 +190,7 @@ export function PrivacyPage() {
 }
 
 export function NotFoundPage() {
-  usePageMeta('Page not found | Comfidental Inc.');
+  usePageMeta('Page not found | ComfiDental');
   return (
     <section className="section">
       <div className="container-site max-w-[640px]">
