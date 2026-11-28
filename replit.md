@@ -1,45 +1,61 @@
-# [Project name]
+# ComfiDental Patient Experience Hub
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Website, live online booking and staff appointment system for ComfiDental (Comfidental Inc.), a family dental practice in Belleville, St Michael, Barbados.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080 in Replit)
+- `pnpm --filter @workspace/comfidental run dev` — run the website (needs `PORT`, `BASE_PATH`)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/db run push` — apply DB schema changes (runs automatically after merges)
+- `pnpm --filter @workspace/api-server run test` — API tests (needs a **separate, disposable** `DATABASE_URL`; tests wipe all tables)
+- `pnpm --filter @workspace/api-server run create-admin -- owner@example.com "Dr Name"` — create/reset an owner account; prints a temporary password
+- Required env: `DATABASE_URL`. First deploy: `ADMIN_BOOTSTRAP_EMAIL` + `ADMIN_BOOTSTRAP_PASSWORD` (remove after first sign-in). Optional: `PUBLIC_SITE_URL`, `ALLOWED_ORIGINS`, `NOTIFY_PROVIDER`.
+- See `docs/OPERATIONS.md` for go-live, backups and security notes.
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
+- API: Express 5, helmet, express-rate-limit, cookie sessions (server-side)
 - DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Web: React 19 + Vite + Tailwind 4 + TanStack Query, react-router
+- Validation: Zod schemas shared between web and API in `lib/contracts`
+- Tests: Vitest + Supertest
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/db/src/schema/index.ts` — all tables (source of truth for the DB)
+- `lib/contracts/src` — shared Zod schemas, API types, website content defaults, Barbados time helpers, slot algorithm (`availability.ts`)
+- `artifacts/api-server/src/routes` — `public.ts` (website/booking), `auth.ts`, `admin/*` (staff area)
+- `artifacts/api-server/src/lib` — booking logic (`appointments.ts`), availability, notifications, settings/seed, audit, crypto
+- `artifacts/comfidental/src/pages` — public website; `src/admin` — staff area (lazy-loaded bundle at `/admin`)
+- `artifacts/comfidental/src/hooks/use-site.ts` — public content/hours/types from `/api/public/site`
+- Brand assets: `artifacts/comfidental/src/assets/brand`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Website and API share one origin (Replit routes `/api` to the API). No CORS by default; staff cookies are HttpOnly + SameSite=Strict, and POSTs must be JSON (CSRF defence).
+- Bookings take a Postgres advisory lock per practice-local date and re-check availability inside the transaction, so two patients can never get the same slot.
+- Barbados is UTC-4 all year (no DST), so local⇄UTC conversion uses a fixed offset (`lib/contracts/src/time.ts`).
+- Patients manage bookings with a random link token stored only as a SHA-256 hash; "find my booking" (reference + phone) issues a fresh token.
+- Notifications go through `lib/notifications.ts`. With no provider configured every message is stored with status `disabled`; adding WhatsApp/email later means implementing a provider, not changing booking code.
+- Editable website text lives in `site_settings.content` (validated by `contentSchema`); defaults are in `lib/contracts/src/content.ts`.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Public site: home, services, about, contact, privacy; live booking with real availability; confirmation with reference, private manage link and calendar (.ics) download; manage page to reschedule/cancel; find-my-booking.
+- Staff area: today dashboard, day/week calendar, appointment actions (confirm, check-in, complete, no-show, move, cancel, notes), new bookings (with override), patients and history, availability (hours, closures, booking rules, appointment types), website content editor, reports + CSV export, staff accounts and activity log (owner only).
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Brand name is written **ComfiDental**; legal name Comfidental Inc. Tagline: "Comfort. Confidence. Care."
+- WhatsApp and email are out of scope until the user approves them — do not add messaging integrations.
+- No orthodontics content.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Tests truncate every table — never point the test run at the live database.
+- The web build needs `PORT` and `BASE_PATH` set (Replit provides them).
+- Changing opening hours does not move existing appointments.
+- Service pages and the hero render from content defaults until `/api/public/site` responds.

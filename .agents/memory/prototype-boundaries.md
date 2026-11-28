@@ -1,10 +1,10 @@
 ---
-name: Comfidental prototype boundaries
-description: User-defined presentation scope, design authority and patient privacy boundaries.
+name: Comfidental production boundaries
+description: Release scope, design authority and patient privacy rules for the ComfiDental production system.
 ---
 
-This project is a proposed Comfidental Inc. client demonstration, not a production deployment. Follow the supplied approved homepage reference rather than inventing a different visual identity. Favour intentional simplicity, whitespace, patient comfort and clarity.
+ComfiDental (Comfidental Inc., Belleville, St Michael, Barbados) is now a production system: real bookings, staff accounts and patient records are stored in Postgres. Follow the approved homepage design and the supplied ComfiDental logo (blue wordmark, green tagline "Comfort. Confidence. Care.").
 
-**Why:** The user intends to present the prototype to a prospective paying healthcare client and explicitly excludes live scheduling, patient management, authentication, payments, medical records and messaging integrations during this phase.
+**Scope:** Release 1 (live booking, staff calendar, availability, manage/cancel links, content editing, security, reports) and Release 2 (intake, waiting list, attendance confirmation, feedback, recalls, advanced reporting). WhatsApp and email delivery are deliberately NOT built yet — the notification layer records messages with status 'disabled' until a provider is approved.
 
-**How to apply:** Keep appointment availability and WhatsApp interactions simulated. Never persist or transmit demonstration patient information, including through browser storage or analytics. Do not assume the supplied telephone is a verified WhatsApp number. Do not invent staff, qualifications, reviews, exact street addresses or clinical claims. Photography is conceptual, not the actual team. Production integrations require separate approval.
+**How to apply:** Collect the minimum patient data. Never log patient details, never put treatment or health details in patient messages, and keep health intake data encrypted. Do not invent staff, qualifications, reviews or clinical claims; photography remains conceptual until the practice supplies real photos. Do not enable messaging providers without explicit approval.

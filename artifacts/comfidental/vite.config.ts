@@ -65,6 +65,8 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
+    // Local development outside Replit: proxy API calls to the API server.
+    ...(process.env.API_PROXY_TARGET ? { proxy: { '/api': { target: process.env.API_PROXY_TARGET, changeOrigin: false } } } : {}),
     port,
     strictPort: true,
     host: '0.0.0.0',
@@ -74,6 +76,7 @@ export default defineConfig({
     },
   },
   preview: {
+    ...(process.env.API_PROXY_TARGET ? { proxy: { '/api': { target: process.env.API_PROXY_TARGET, changeOrigin: false } } } : {}),
     port,
     host: '0.0.0.0',
     allowedHosts: true,
