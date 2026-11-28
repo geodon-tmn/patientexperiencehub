@@ -9,7 +9,8 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "create-admin": "tsx ./src/scripts/create-admin.ts"
+    "create-admin": "tsx ./src/scripts/create-admin.ts",
+    "jobs": "tsx ./src/scripts/run-jobs.ts"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",

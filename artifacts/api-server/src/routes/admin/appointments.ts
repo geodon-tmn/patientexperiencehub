@@ -1,7 +1,7 @@
 import { Router, type IRouter } from 'express';
 import { and, asc, eq, gte, ilike, inArray, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { appointmentTypes, appointments, db, patients } from '@workspace/db';
+import { appointmentTypes, appointments, db, intakeForms, patients } from '@workspace/db';
 import {
   APPOINTMENT_STATUSES,
   STATUS_LABELS,
@@ -14,7 +14,7 @@ import {
   type AdminAppointment,
 } from '@workspace/contracts';
 import { badRequest, conflict, notFound, parse } from '../../lib/http';
-import { cancelAppointment, createAppointment, getType, rescheduleAppointment, toAdmin } from '../../lib/appointments';
+import { cancelAppointment, createAppointment, ensureFeedbackRequest, getType, rescheduleAppointment, toAdmin } from '../../lib/appointments';
 import { loadRange, slotsForDate } from '../../lib/availability';
 import { audit, staffActor } from '../../lib/audit';
 
@@ -43,14 +43,15 @@ async function listAppointments(q: z.infer<typeof listQuery>): Promise<AdminAppo
     conds.push(or(ilike(patients.fullName, like), ilike(patients.phone, like), ilike(appointments.reference, like))!);
   }
   const rows = await db
-    .select({ a: appointments, p: patients, typeLabel: appointmentTypes.label })
+    .select({ a: appointments, p: patients, typeLabel: appointmentTypes.label, intakeId: intakeForms.id, intakeAlerts: intakeForms.hasAlerts })
     .from(appointments)
     .innerJoin(patients, eq(patients.id, appointments.patientId))
     .innerJoin(appointmentTypes, eq(appointmentTypes.id, appointments.typeId))
+    .leftJoin(intakeForms, eq(intakeForms.appointmentId, appointments.id))
     .where(and(...conds))
     .orderBy(asc(appointments.startsAt))
     .limit(2000);
-  return rows.map((r) => toAdmin(r.a, r.p, r.typeLabel));
+  return rows.map((r) => toAdmin(r.a, r.p, r.typeLabel, { submitted: !!r.intakeId, alerts: !!r.intakeAlerts }));
 }
 
 router.get('/appointments', async (req, res) => {
@@ -162,12 +163,14 @@ router.patch('/appointments/:id', async (req, res) => {
         .update(appointments)
         .set({
           status: input.status,
+          ...(input.status === 'confirmed' ? { confirmedAt: sql`now()`, confirmedBy: 'staff' } : {}),
           ...(appt.status === 'cancelled' ? { cancelledAt: null, cancelledBy: null, cancelReason: null } : {}),
           updatedAt: sql`now()`,
         })
         .where(eq(appointments.id, id))
         .returning();
       appt = u;
+      if (input.status === 'completed') await ensureFeedbackRequest(appt);
     }
     changes['status'] = input.status;
   }
@@ -185,7 +188,8 @@ router.patch('/appointments/:id', async (req, res) => {
   await audit(req, staffActor(req), 'appointment.update', 'appointment', id, changes);
   const [p] = await db.select().from(patients).where(eq(patients.id, appt.patientId));
   const type = await getType(appt.typeId);
-  res.json({ appointment: toAdmin(appt, p, type?.label ?? appt.typeId) });
+  const [intake] = await db.select({ alerts: intakeForms.hasAlerts }).from(intakeForms).where(eq(intakeForms.appointmentId, id));
+  res.json({ appointment: toAdmin(appt, p, type?.label ?? appt.typeId, { submitted: !!intake, alerts: !!intake?.alerts }) });
 });
 
 export default router;

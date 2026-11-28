@@ -62,6 +62,8 @@ export const appointmentTypes = pgTable('appointment_types', {
   bookableOnline: boolean('bookable_online').notNull().default(true),
   active: boolean('active').notNull().default(true),
   sortOrder: integer('sort_order').notNull().default(0),
+  /** Months until a routine recall is due after a completed visit (null = no recall). */
+  recallMonths: integer('recall_months'),
   updatedAt: updated(),
 });
 
@@ -142,6 +144,8 @@ export const appointments = pgTable(
     cancelledBy: cancelledBy('cancelled_by'),
     cancelReason: text('cancel_reason'),
     rescheduleCount: integer('reschedule_count').notNull().default(0),
+    confirmedAt: ts('confirmed_at'),
+    confirmedBy: text('confirmed_by'),
     createdBy: uuid('created_by').references(() => staffUsers.id, { onDelete: 'set null' }),
     createdAt: created(),
     updatedAt: updated(),
@@ -174,6 +178,9 @@ export const notificationOutbox = pgTable(
     dedupeKey: text('dedupe_key').unique(),
     sentAt: ts('sent_at'),
     error: text('error'),
+    /** Set when staff send the message by hand (no provider configured). */
+    handledAt: ts('handled_at'),
+    handledBy: uuid('handled_by').references(() => staffUsers.id, { onDelete: 'set null' }),
     createdAt: created(),
   },
   (t) => [index('outbox_status_due_idx').on(t.status, t.dueAt)],
@@ -193,4 +200,80 @@ export const auditLog = pgTable(
     createdAt: created(),
   },
   (t) => [index('audit_created_idx').on(t.createdAt)],
+);
+
+/* ------------------------------------------------------------- release 2 */
+
+/**
+ * Patient intake. The answers are health data, so they are stored only as
+ * AES-256-GCM ciphertext (key: INTAKE_ENCRYPTION_KEY) and never logged.
+ */
+export const intakeForms = pgTable('intake_forms', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  appointmentId: uuid('appointment_id').notNull().unique().references(() => appointments.id, { onDelete: 'cascade' }),
+  patientId: uuid('patient_id').notNull().references(() => patients.id, { onDelete: 'cascade' }),
+  ciphertext: text('ciphertext').notNull(),
+  iv: text('iv').notNull(),
+  tag: text('tag').notNull(),
+  keyVersion: integer('key_version').notNull().default(1),
+  hasAlerts: boolean('has_alerts').notNull().default(false),
+  submittedAt: ts('submitted_at').notNull().defaultNow(),
+  reviewedAt: ts('reviewed_at'),
+  reviewedBy: uuid('reviewed_by').references(() => staffUsers.id, { onDelete: 'set null' }),
+});
+
+export const waitlistStatus = pgEnum('waitlist_status', ['waiting', 'booked', 'removed', 'expired']);
+
+export const waitlistEntries = pgTable(
+  'waitlist_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    patientId: uuid('patient_id').notNull().references(() => patients.id, { onDelete: 'cascade' }),
+    typeId: text('type_id').notNull().references(() => appointmentTypes.id),
+    earliestDate: date('earliest_date', { mode: 'string' }).notNull(),
+    latestDate: date('latest_date', { mode: 'string' }).notNull(),
+    /** Weekdays the patient can attend (0 = Sunday). Empty = any. */
+    days: jsonb('days').$type<number[]>().notNull().default([]),
+    timeOfDay: text('time_of_day').notNull().default('any'),
+    notes: text('notes'),
+    status: waitlistStatus('status').notNull().default('waiting'),
+    source: appointmentSource('source').notNull(),
+    tokenHash: text('token_hash'),
+    bookedAppointmentId: uuid('booked_appointment_id').references(() => appointments.id, { onDelete: 'set null' }),
+    lastContactedAt: ts('last_contacted_at'),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index('waitlist_status_idx').on(t.status)],
+);
+
+/** One feedback request per completed appointment; token is shareable by staff. */
+export const feedbackRequests = pgTable('feedback_requests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  appointmentId: uuid('appointment_id').notNull().unique().references(() => appointments.id, { onDelete: 'cascade' }),
+  patientId: uuid('patient_id').notNull().references(() => patients.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  rating: integer('rating'),
+  recommend: integer('recommend'),
+  comment: text('comment'),
+  wantsContact: boolean('wants_contact').notNull().default(false),
+  respondedAt: ts('responded_at'),
+  resolvedAt: ts('resolved_at'),
+  resolvedBy: uuid('resolved_by').references(() => staffUsers.id, { onDelete: 'set null' }),
+  createdAt: created(),
+});
+
+export const recallContacts = pgTable(
+  'recall_contacts',
+  {
+    id: serial('id').primaryKey(),
+    patientId: uuid('patient_id').notNull().references(() => patients.id, { onDelete: 'cascade' }),
+    dueDate: date('due_date', { mode: 'string' }).notNull(),
+    outcome: text('outcome').notNull(),
+    note: text('note'),
+    snoozeUntil: date('snooze_until', { mode: 'string' }),
+    staffId: uuid('staff_id').references(() => staffUsers.id, { onDelete: 'set null' }),
+    createdAt: created(),
+  },
+  (t) => [index('recall_contacts_patient_idx').on(t.patientId)],
 );

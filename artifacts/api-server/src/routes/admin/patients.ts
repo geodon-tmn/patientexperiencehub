@@ -1,7 +1,7 @@
 import { Router, type IRouter } from 'express';
 import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { appointmentTypes, appointments, db, patients } from '@workspace/db';
+import { appointmentTypes, appointments, db, intakeForms, patients } from '@workspace/db';
 import { normalisePhone, updatePatientSchema, type PatientSummary } from '@workspace/contracts';
 import { notFound, parse } from '../../lib/http';
 import { toAdmin } from '../../lib/appointments';
@@ -54,15 +54,16 @@ router.get('/patients/:id', async (req, res) => {
   const [p] = await db.select().from(patients).where(eq(patients.id, id));
   if (!p) throw notFound('Patient not found');
   const rows = await db
-    .select({ a: appointments, typeLabel: appointmentTypes.label })
+    .select({ a: appointments, typeLabel: appointmentTypes.label, intakeId: intakeForms.id, intakeAlerts: intakeForms.hasAlerts })
     .from(appointments)
     .innerJoin(appointmentTypes, eq(appointmentTypes.id, appointments.typeId))
+    .leftJoin(intakeForms, eq(intakeForms.appointmentId, appointments.id))
     .where(eq(appointments.patientId, id))
     .orderBy(desc(appointments.startsAt));
   await audit(req, staffActor(req), 'patient.view', 'patient', id);
   res.json({
     patient: { id: p.id, fullName: p.fullName, phone: p.phone, email: p.email, createdAt: p.createdAt.toISOString() },
-    appointments: rows.map((r) => toAdmin(r.a, p, r.typeLabel)),
+    appointments: rows.map((r) => toAdmin(r.a, p, r.typeLabel, { submitted: !!r.intakeId, alerts: !!r.intakeAlerts })),
   });
 });
 

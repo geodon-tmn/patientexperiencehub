@@ -5,6 +5,7 @@ import settings from './settings';
 import patients from './patients';
 import reports from './reports';
 import staff from './staff';
+import release2 from './release2';
 
 const router: IRouter = Router();
 router.use(requireStaff);
@@ -17,5 +18,6 @@ router.use(settings);
 router.use(patients);
 router.use(reports);
 router.use(staff);
+router.use(release2);
 
 export default router;
