@@ -1,5 +1,5 @@
 /**
- * Central configuration for the Comfidental Inc. prototype.
+ * Central configuration for the ComfiDental prototype.
  * `verified` = supplied by the client brief. `provisional` = awaiting client approval.
  */
 import heroPhoto from '@/assets/photos/hero.jpg';
@@ -12,16 +12,16 @@ export const site = {
   showTestimonials: false, // provisional: enable only once verified reviews are supplied
 
   practice: {
-    name: 'Comfidental Inc.', // verified
-    logoText: 'Comfidental Inc.', // provisional typographic wordmark (official logo not yet supplied)
+    name: 'ComfiDental', // verified
+    logoText: 'ComfiDental', // provisional typographic wordmark (official logo not yet supplied)
     description:
       'Gentle, personalised family dentistry in Belleville, St Michael, Barbados.', // provisional
     since: 2013, // verified (brief)
   },
 
   brand: {
-    petrol: '#005B6B',
-    petrolHover: '#004957',
+    petrol: '#015683',
+    petrolHover: '#01446a',
     slate: '#21343D',
     deep: '#103D4D',
     muted: '#596A73',

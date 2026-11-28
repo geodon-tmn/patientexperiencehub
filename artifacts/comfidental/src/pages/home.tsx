@@ -194,7 +194,7 @@ export function MapPlaceholder() {
 }
 
 export default function HomePage() {
-  usePageMeta('Comfidental Inc. | Family Dentistry in Barbados', 'Gentle, personalised family dental care in Belleville, St Michael, Barbados. Discover dental services and a simpler appointment experience.');
+  usePageMeta('ComfiDental | Family Dentistry in Barbados', 'Gentle, personalised family dental care in Belleville, St Michael, Barbados. Discover dental services and a simpler appointment experience.');
   return (
     <>
       <Hero />

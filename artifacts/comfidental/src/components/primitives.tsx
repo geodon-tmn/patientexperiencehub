@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, Clock, MapPin, Phone } from 'lucide-react';
 import { site, formatTime12 } from '@/config/site';
 import { useUi } from '@/context/ui';
+import logo from '@/assets/brand/comfidental-logo.png';
+import wordmark from '@/assets/brand/comfidental-wordmark.png';
+import logoWhite from '@/assets/brand/comfidental-logo-white.png';
 
 export function usePageMeta(title: string, description?: string) {
   useEffect(() => {
@@ -12,12 +15,17 @@ export function usePageMeta(title: string, description?: string) {
 }
 
 export function Wordmark({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
+  if (light) {
+    return <img src={logoWhite} alt={site.practice.name} width={300} height={90} className="h-[72px] w-auto" />;
+  }
   return (
-    <span
-      className={`font-semibold tracking-[-0.03em] whitespace-nowrap ${light ? 'text-white' : 'text-deep'} ${compact ? 'text-[22px]' : 'text-[26px] lg:text-[30px]'}`}
-    >
-      {site.practice.logoText}
-    </span>
+    <img
+      src={compact ? wordmark : logo}
+      alt={site.practice.name}
+      width={compact ? 168 : 200}
+      height={compact ? 41 : 60}
+      className={compact ? 'h-[34px] w-auto' : 'h-[48px] lg:h-[54px] w-auto'}
+    />
   );
 }
 

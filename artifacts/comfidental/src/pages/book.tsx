@@ -12,7 +12,7 @@ const SAMPLE = { name: 'Sample Patient', phone: '+1 (246) 555-0123' };
 const typeLabel = (id: string | null) => bookingTypes.find((t) => t.id === id)?.label ?? '';
 
 export function BookPage() {
-  usePageMeta('Book an appointment | Comfidental Inc.');
+  usePageMeta('Book an appointment | ComfiDental');
   const { data, step, update, setStep, confirm, reset } = useBooking();
   const navigate = useNavigate();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -149,7 +149,7 @@ export function BookPage() {
 }
 
 export function ConfirmationPage() {
-  usePageMeta('Appointment confirmed (demo) | Comfidental Inc.');
+  usePageMeta('Appointment confirmed (demo) | ComfiDental');
   const { confirmed, reset } = useBooking();
   const navigate = useNavigate();
 

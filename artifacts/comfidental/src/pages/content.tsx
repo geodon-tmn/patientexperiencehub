@@ -6,7 +6,7 @@ import { AppointmentCta, ContactInfo, OpeningHours, PageIntro, PrimaryButton, Se
 import { MapPlaceholder } from './home';
 
 export function ServicesPage() {
-  usePageMeta('Dental services | Comfidental Inc.');
+  usePageMeta('Dental services | ComfiDental');
   return (
     <>
       <PageIntro eyebrow="Our services" title="Care for every stage of life." intro="Simple, gentle dental care for children, teens and adults. Choose a service to learn what to expect." />
@@ -33,7 +33,7 @@ export function ServicesPage() {
 export function ServiceDetailPage() {
   const { slug } = useParams();
   const s = getService(slug);
-  usePageMeta(s ? `${s.name} | Comfidental Inc.` : 'Service not found | Comfidental Inc.');
+  usePageMeta(s ? `${s.name} | ComfiDental` : 'Service not found | ComfiDental');
   if (!s) return <NotFoundPage />;
   return (
     <>
@@ -113,7 +113,7 @@ export function ServiceDetailPage() {
 }
 
 export function AboutPage() {
-  usePageMeta('About the practice | Comfidental Inc.');
+  usePageMeta('About the practice | ComfiDental');
   const values = [
     ['Comfort at your pace', 'We take time to explain each step and pause whenever you need. Nervous patients are always welcome.'],
     ['Gentle family dentistry', 'From a child’s first visit to ongoing care in later life, we look after every member of the family.'],
@@ -122,7 +122,7 @@ export function AboutPage() {
   ];
   return (
     <>
-      <PageIntro eyebrow="About the practice" title="Dentistry that feels calm, clear and kind." intro="Comfidental Inc. is a family dental practice in Belleville, St Michael. We focus on gentle care and helping every patient feel at ease." />
+      <PageIntro eyebrow="About the practice" title="Dentistry that feels calm, clear and kind." intro="ComfiDental is a family dental practice in Belleville, St Michael. We focus on gentle care and helping every patient feel at ease." />
       <section className="section">
         <div className="container-site grid gap-12 lg:grid-cols-12 items-start">
           <img src={site.photography.comfort.src} alt={site.photography.comfort.alt} loading="lazy" width={1536} height={1024} className="lg:col-span-6 w-full aspect-[4/3] object-cover rounded-xl bg-mist" />
@@ -153,7 +153,7 @@ export function AboutPage() {
 }
 
 export function ContactPage() {
-  usePageMeta('Contact | Comfidental Inc.');
+  usePageMeta('Contact | ComfiDental');
   return (
     <>
       <PageIntro eyebrow="Contact" title="We’re here to help." intro="Call us, find us in Belleville, or book an appointment online." />
@@ -188,7 +188,7 @@ export function ContactPage() {
 }
 
 export function PrivacyPage() {
-  usePageMeta('Privacy information | Comfidental Inc.');
+  usePageMeta('Privacy information | ComfiDental');
   return (
     <>
       <PageIntro eyebrow="Privacy" title="Privacy information" intro="How this prototype handles information." />
@@ -211,7 +211,7 @@ export function PrivacyPage() {
 }
 
 export function NotFoundPage() {
-  usePageMeta('Page not found | Comfidental Inc.');
+  usePageMeta('Page not found | ComfiDental');
   return (
     <section className="section">
       <div className="container-site max-w-[640px]">

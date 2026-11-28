@@ -1,3 +1,6 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+<svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#016DA0"/><stop offset="1" stop-color="#01507E"/></linearGradient></defs>
+  <rect width="180" height="180" rx="40" fill="url(#g)"/>
+  <path d="M121 58a46 46 0 1 0 0 64" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="128" cy="132" r="10" fill="#7CB518"/>
 </svg>
