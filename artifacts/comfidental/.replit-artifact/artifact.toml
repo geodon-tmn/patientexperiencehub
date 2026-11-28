@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Comfidental Inc."
+description = "A responsive family dentistry website prototype with a safe, simulated appointment booking journey for Comfidental Inc. in Barbados."
+version = "1.0.0"
+id = "artifacts/comfidental"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18549
+
+[services.development]
+run = "pnpm --filter @workspace/comfidental run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/comfidental", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/comfidental/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18549"
+BASE_PATH = "/"

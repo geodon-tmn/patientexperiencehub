@@ -1,0 +1,1 @@
+- [Prototype boundaries](prototype-boundaries.md) — Comfidental is a client demonstration, not a live patient system; follow the approved design and privacy safeguards.
