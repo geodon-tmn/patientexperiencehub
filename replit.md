@@ -11,7 +11,8 @@ Website, live online booking and staff appointment system for ComfiDental (Comfi
 - `pnpm --filter @workspace/db run push` — apply DB schema changes (runs automatically after merges)
 - `pnpm --filter @workspace/api-server run test` — API tests (needs a **separate, disposable** `DATABASE_URL`; tests wipe all tables)
 - `pnpm --filter @workspace/api-server run create-admin -- owner@example.com "Dr Name"` — create/reset an owner account; prints a temporary password
-- Required env: `DATABASE_URL`. First deploy: `ADMIN_BOOTSTRAP_EMAIL` + `ADMIN_BOOTSTRAP_PASSWORD` (remove after first sign-in). Optional: `PUBLIC_SITE_URL`, `ALLOWED_ORIGINS`, `NOTIFY_PROVIDER`.
+- `pnpm --filter @workspace/api-server run jobs` — run the automation once (also runs every 15 min inside the API)
+- Required env: `DATABASE_URL`, `INTAKE_ENCRYPTION_KEY` (for online health forms; `openssl rand -base64 32`, back it up). First deploy: `ADMIN_BOOTSTRAP_EMAIL` + `ADMIN_BOOTSTRAP_PASSWORD` (remove after first sign-in). Optional: `PUBLIC_SITE_URL`, `ALLOWED_ORIGINS`, `NOTIFY_PROVIDER`, `DISABLE_JOBS=1`.
 - See `docs/OPERATIONS.md` for go-live, backups and security notes.
 
 ## Stack
@@ -40,11 +41,15 @@ Website, live online booking and staff appointment system for ComfiDental (Comfi
 - Barbados is UTC-4 all year (no DST), so local⇄UTC conversion uses a fixed offset (`lib/contracts/src/time.ts`).
 - Patients manage bookings with a random link token stored only as a SHA-256 hash; "find my booking" (reference + phone) issues a fresh token.
 - Notifications go through `lib/notifications.ts`. With no provider configured every message is stored with status `disabled`; adding WhatsApp/email later means implementing a provider, not changing booking code.
+- Intake answers are health data: stored only as AES-256-GCM ciphertext (`lib/intake.ts`), never logged, never shown back to the patient; staff views are audited.
+- Automation (`lib/jobs.ts`) is idempotent via outbox dedupe keys: attendance requests (48h before), feedback requests (on completion), recall reminders, waiting-list offers and expiry. With no messaging provider the messages appear under Staff → Patient messages for copy-and-send.
+- Waiting-list matches are computed live from availability, so they are always current.
 - Editable website text lives in `site_settings.content` (validated by `contentSchema`); defaults are in `lib/contracts/src/content.ts`.
 
 ## Product
 
 - Public site: home, services, about, contact, privacy; live booking with real availability; confirmation with reference, private manage link and calendar (.ics) download; manage page to reschedule/cancel; find-my-booking.
+- Release 2: online health questionnaire, attendance confirmation, waiting list (public + staff) with automatic matching, feedback requests and follow-up, routine recalls, patient message queue, advanced operational reports.
 - Staff area: today dashboard, day/week calendar, appointment actions (confirm, check-in, complete, no-show, move, cancel, notes), new bookings (with override), patients and history, availability (hours, closures, booking rules, appointment types), website content editor, reports + CSV export, staff accounts and activity log (owner only).
 
 ## User preferences

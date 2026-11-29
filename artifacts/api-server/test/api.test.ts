@@ -12,7 +12,7 @@ const NEW_PASSWORD = 'ChangedPassw0rd42';
 const STAFF = { email: 'reception@test.bb', password: 'StaffPassw0rd77' };
 
 async function reset() {
-  await db.execute(sql`truncate audit_log, notification_outbox, appointments, patients, closures, staff_sessions, staff_users, site_settings, opening_hours, appointment_types restart identity cascade`);
+  await db.execute(sql`truncate audit_log, notification_outbox, recall_contacts, feedback_requests, intake_forms, waitlist_entries, appointments, patients, closures, staff_sessions, staff_users, site_settings, opening_hours, appointment_types restart identity cascade`);
   await seedDefaults();
   // Open every day 08:00–16:00 so tests do not depend on the weekday.
   for (let w = 0; w < 7; w++) {

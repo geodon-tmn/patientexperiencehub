@@ -103,6 +103,11 @@ export interface ManagedAppointment {
   firstName: string;
   canChange: boolean;
   changeBlockedReason: string | null;
+  /** Release 2 */
+  attendanceConfirmed: boolean;
+  canConfirmAttendance: boolean;
+  intake: { available: boolean; submittedAt: string | null };
+  feedbackToken: string | null;
 }
 
 /* ----------------------------------------------------------------- admin */
@@ -188,6 +193,9 @@ export interface AdminAppointment {
   staffNotes: string | null;
   cancelReason: string | null;
   cancelledBy: 'patient' | 'staff' | null;
+  confirmedBy: string | null;
+  intakeSubmitted: boolean;
+  intakeAlerts: boolean;
   createdAt: string;
 }
 
@@ -233,6 +241,7 @@ export const appointmentTypeSchema = z.object({
   label: z.string().trim().min(2).max(80),
   hint: z.string().trim().max(120),
   durationMinutes: z.number().int().min(5).max(480),
+  recallMonths: z.number().int().min(1).max(60).nullable().default(null),
   bookableOnline: z.boolean(),
   active: z.boolean(),
   sortOrder: z.number().int().min(0).max(1000),
