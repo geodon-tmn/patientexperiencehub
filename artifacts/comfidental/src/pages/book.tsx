@@ -167,6 +167,7 @@ export function BookPage() {
                 error={errors.date}
               />
               <p className="text-[13px] text-muted">Estimated length: {type.durationMinutes} minutes. All times shown in Barbados time (AST).</p>
+              <p className="text-[14px] text-slate">Can’t find a time that suits you? <Link to="/waitlist" className="text-petrol font-semibold underline underline-offset-4">Join the waiting list</Link> and we’ll call you if one opens up.</p>
             </div>
           )}
 
@@ -261,6 +262,10 @@ export function ConfirmationPage() {
         <span className="inline-flex size-12 items-center justify-center rounded-full bg-mist text-petrol"><CheckCheck className="size-6" aria-hidden /></span>
         <h1 className="mt-6 text-[clamp(32px,4vw,44px)] font-semibold tracking-[-0.025em] text-deep">You’re booked, {state.name.split(/\s+/)[0]}!</h1>
         <p className="mt-3 text-[17px] text-muted">We look forward to seeing you. {content.booking.confirmationNote}</p>
+        <Link to={`/manage/${state.result.manageToken}/intake`} className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-teal-soft bg-white p-5 hover:bg-ice">
+          <span><span className="block text-[16px] font-semibold text-deep">Save time at the practice</span><span className="block text-[14px] text-muted">Complete your health questionnaire online now — about 3 minutes.</span></span>
+          <span className="btn btn-primary shrink-0">Start</span>
+        </Link>
 
         <div className="mt-8 rounded-xl bg-white border border-line p-6 md:p-8">
           <p className="text-[13px] text-muted">Booking reference</p>

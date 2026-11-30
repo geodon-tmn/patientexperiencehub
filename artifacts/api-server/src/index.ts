@@ -1,6 +1,7 @@
 import app from './app';
 import { logger } from './lib/logger';
 import { bootstrap, scheduleMaintenance } from './lib/bootstrap';
+import { scheduleJobs } from './lib/jobs';
 
 const rawPort = process.env['PORT'];
 
@@ -17,6 +18,7 @@ if (Number.isNaN(port) || port <= 0) {
 bootstrap()
   .then(() => {
     scheduleMaintenance();
+    if (process.env['DISABLE_JOBS'] !== '1') scheduleJobs();
     app.listen(port, (err) => {
       if (err) {
         logger.error({ err }, 'Error listening on port');

@@ -8,10 +8,24 @@
    - `ADMIN_BOOTSTRAP_PASSWORD` — a temporary password (12+ characters, letters and numbers)
    - optionally `ADMIN_BOOTSTRAP_NAME`
    Start the app, sign in at `/admin`, choose a new password, then **delete both secrets**. (Alternative: run `pnpm --filter @workspace/api-server run create-admin -- owner@practice.bb "Dr Name"` in the Shell.)
-3. **Optional secrets.** `PUBLIC_SITE_URL` (e.g. `https://comfidental.bb`) — used to build manage links inside stored messages. `ALLOWED_ORIGINS` only if another domain must call the API.
-4. **Confirm with the practice before launch:** opening hours, address, phone, services copy, privacy notice, booking rules (chairs, minimum notice, change cut-off) and appointment lengths. All are editable in the staff area.
-5. **Deploy** both artifacts (website + API Server). Test a real booking end-to-end, then cancel it.
-6. **Custom domain.** Point the practice domain at the Replit deployment so the website and `/api` share one origin.
+3. **Health form encryption.** Add `INTAKE_ENCRYPTION_KEY` (generate with `openssl rand -base64 32`). Store a copy somewhere safe and offline — without it, submitted health forms cannot be read. Without the key, the online form is simply hidden.
+4. **Optional secrets.** `PUBLIC_SITE_URL` (e.g. `https://comfidental.bb`) — used to build manage links inside stored messages. `ALLOWED_ORIGINS` only if another domain must call the API.
+5. **Confirm with the practice before launch:** opening hours, address, phone, services copy, privacy notice, booking rules (chairs, minimum notice, change cut-off) and appointment lengths. All are editable in the staff area.
+6. **Deploy** both artifacts (website + API Server). Test a real booking end-to-end, then cancel it.
+7. **Custom domain.** Point the practice domain at the Replit deployment so the website and `/api` share one origin.
+
+## Automation (Release 2)
+
+The API runs an automation pass every 15 minutes (and staff can press **Check now** under Patient messages):
+
+- **Attendance requests** for unconfirmed visits in the next 48 hours
+- **Feedback requests** when a visit is marked *Completed*
+- **Recall reminders** when a patient's routine visit falls due (set the interval per appointment type under Availability)
+- **Waiting-list offers** when a free slot matches someone's preferences, and expiry of past entries
+
+Until WhatsApp/email is connected, each message is listed under **Patient messages** to copy, send from the practice phone and tick off. Every step is idempotent, so nothing is duplicated.
+
+On a Replit **Autoscale** deployment the API can sleep when idle, which pauses the timer. For reliable automation, either use a Reserved VM deployment for the API or add a Scheduled Deployment that runs `pnpm --filter @workspace/api-server run jobs` hourly.
 
 ## Backups
 
@@ -29,6 +43,8 @@
 - Public endpoints are rate-limited; booking has a honeypot; all input validated with Zod.
 - Patient manage links are random tokens stored only as hashes. CSV exports neutralise spreadsheet formulas.
 - Every staff and patient change is written to the activity log (owner → Activity log).
+- Health questionnaire answers are encrypted at rest (AES-256-GCM), are never written to logs, are never shown back on the patient link, and every staff view is recorded in the activity log.
+- Feedback links contain a random token that only allows leaving feedback for that visit.
 - No patient data is sent anywhere: notifications are recorded with status `disabled` until a provider is approved.
 
 ## Turning on WhatsApp or email later

@@ -1,5 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { appointmentTypes, appointments, db, patients } from '@workspace/db';
+import { appointmentTypes, appointments, db, feedbackRequests, intakeForms, patients } from '@workspace/db';
 import {
   instantToLocal,
   localToInstant,
@@ -13,6 +13,7 @@ import { conflict, HttpError, notFound } from './http';
 import { isSlotAvailable } from './availability';
 import { getBookingSettings, getContent } from './settings';
 import { enqueue, renderMessage, type NotificationKind } from './notifications';
+import { intakeAvailable } from './intake';
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ApptRow = typeof appointments.$inferSelect;
@@ -227,11 +228,14 @@ export async function changePolicy(appt: ApptRow) {
 }
 
 export async function toManaged(appt: ApptRow): Promise<ManagedAppointment> {
-  const [type, [patient], policy] = await Promise.all([
+  const [type, [patient], policy, [intake], [fb]] = await Promise.all([
     getType(appt.typeId),
     db.select().from(patients).where(eq(patients.id, appt.patientId)),
     changePolicy(appt),
+    db.select({ submittedAt: intakeForms.submittedAt }).from(intakeForms).where(eq(intakeForms.appointmentId, appt.id)),
+    db.select({ token: feedbackRequests.token }).from(feedbackRequests).where(eq(feedbackRequests.appointmentId, appt.id)),
   ]);
+  const upcoming = ['booked', 'confirmed'].includes(appt.status) && appt.startsAt.getTime() > Date.now();
   const { date, time } = instantToLocal(appt.startsAt);
   return {
     reference: appt.reference,
@@ -244,6 +248,10 @@ export async function toManaged(appt: ApptRow): Promise<ManagedAppointment> {
     firstName: patient?.fullName.split(/\s+/)[0] ?? '',
     canChange: policy.canChange,
     changeBlockedReason: policy.reason,
+    attendanceConfirmed: appt.status === 'confirmed' || !!appt.confirmedAt,
+    canConfirmAttendance: upcoming && appt.status === 'booked',
+    intake: { available: upcoming && intakeAvailable(), submittedAt: intake?.submittedAt.toISOString() ?? null },
+    feedbackToken: appt.status === 'completed' ? fb?.token ?? null : null,
   };
 }
 
@@ -251,6 +259,7 @@ export function toAdmin(
   a: ApptRow,
   p: Pick<PatientRow, 'id' | 'fullName' | 'phone' | 'email'>,
   typeLabel: string,
+  intake: { submitted: boolean; alerts: boolean } = { submitted: false, alerts: false },
 ): AdminAppointment {
   const s = instantToLocal(a.startsAt);
   const e = instantToLocal(a.endsAt);
@@ -270,6 +279,9 @@ export function toAdmin(
     staffNotes: a.staffNotes,
     cancelReason: a.cancelReason,
     cancelledBy: a.cancelledBy,
+    confirmedBy: a.confirmedBy,
+    intakeSubmitted: intake.submitted,
+    intakeAlerts: intake.alerts,
     createdAt: a.createdAt.toISOString(),
   };
 }
@@ -279,4 +291,40 @@ export function assertFuture(date: string, time: string) {
   if (date < now.date || (date === now.date && time <= now.time)) {
     throw new HttpError(400, 'Please choose a time in the future.', 'bad_request');
   }
+}
+
+/* ------------------------------------------------------------- release 2 */
+
+/** Create the feedback request for a completed visit (idempotent) and queue its message. */
+export async function ensureFeedbackRequest(appt: ApptRow) {
+  const [existing] = await db.select().from(feedbackRequests).where(eq(feedbackRequests.appointmentId, appt.id));
+  if (existing) return existing;
+  const token = randomToken(18);
+  const [row] = await db
+    .insert(feedbackRequests)
+    .values({ appointmentId: appt.id, patientId: appt.patientId, token })
+    .onConflictDoNothing()
+    .returning();
+  if (!row) return null;
+  const [patient] = await db.select().from(patients).where(eq(patients.id, appt.patientId));
+  const content = await getContent();
+  const base = process.env['PUBLIC_SITE_URL']?.replace(/\/$/, '') ?? '';
+  await enqueue({
+    kind: 'feedback_request',
+    appointmentId: appt.id,
+    patientId: appt.patientId,
+    to: patient.phone,
+    body: `Hi ${patient.fullName.split(/\s+/)[0]}, thank you for visiting ${content.practice.name}. How did we do? It takes 30 seconds: ${base}/feedback/${token}`,
+    dedupeKey: `feedback:${appt.id}`,
+  });
+  return row;
+}
+
+export async function confirmAttendance(appt: ApptRow, by: 'patient' | 'staff') {
+  const [u] = await db
+    .update(appointments)
+    .set({ status: 'confirmed', confirmedAt: sql`now()`, confirmedBy: by, updatedAt: sql`now()` })
+    .where(and(eq(appointments.id, appt.id), eq(appointments.status, 'booked')))
+    .returning();
+  return u ?? appt;
 }

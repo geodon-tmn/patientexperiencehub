@@ -20,10 +20,10 @@ export const defaultBookingSettings: BookingSettings = {
 };
 
 export const defaultTypes = [
-  { id: 'checkup', label: 'Check-up & Cleaning', hint: 'Routine examination and clean', durationMinutes: 45, bookableOnline: true, sortOrder: 10 },
+  { id: 'checkup', label: 'Check-up & Cleaning', hint: 'Routine examination and clean', durationMinutes: 45, bookableOnline: true, sortOrder: 10, recallMonths: 6 },
   { id: 'filling', label: 'Filling', hint: 'Repair a tooth', durationMinutes: 60, bookableOnline: true, sortOrder: 20 },
   { id: 'whitening', label: 'Teeth Whitening', hint: 'Consultation and treatment', durationMinutes: 60, bookableOnline: true, sortOrder: 30 },
-  { id: 'children', label: 'Children’s Dentistry', hint: 'For growing smiles', durationMinutes: 30, bookableOnline: true, sortOrder: 40 },
+  { id: 'children', label: 'Children’s Dentistry', hint: 'For growing smiles', durationMinutes: 30, bookableOnline: true, sortOrder: 40, recallMonths: 6 },
   { id: 'emergency', label: 'Emergency Dental Concern', hint: 'Please call for urgent availability', durationMinutes: 30, bookableOnline: false, sortOrder: 50 },
   { id: 'other', label: 'Other / Not sure', hint: 'We will help you decide', durationMinutes: 30, bookableOnline: true, sortOrder: 60 },
 ];
@@ -47,6 +47,18 @@ export async function seedDefaults() {
     .values(defaultHours.map((h) => ({ weekday: h.weekday, openTime: h.open, closeTime: h.close })))
     .onConflictDoNothing();
   await db.insert(siteSettings).values({ key: 'booking', value: defaultBookingSettings }).onConflictDoNothing();
+
+  // One-off data migrations, recorded so they run only once.
+  const [m] = await db.select().from(siteSettings).where(eq(siteSettings.key, 'migrations'));
+  const done = new Set<string>((m?.value as string[] | undefined) ?? []);
+  if (!done.has('r2-recall-months')) {
+    await db.execute(sql`update appointment_types set recall_months = 6 where id in ('checkup', 'children') and recall_months is null`);
+    done.add('r2-recall-months');
+    await db
+      .insert(siteSettings)
+      .values({ key: 'migrations', value: [...done] })
+      .onConflictDoUpdate({ target: siteSettings.key, set: { value: [...done] } });
+  }
 }
 
 async function readSetting(key: string) {

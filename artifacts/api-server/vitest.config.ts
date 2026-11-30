@@ -6,7 +6,7 @@ export default defineConfig({
     environment: 'node',
     fileParallelism: false,
     testTimeout: 20000,
-    env: { NODE_ENV: 'test', LOG_LEVEL: 'silent' },
+    env: { NODE_ENV: 'test', LOG_LEVEL: 'silent', INTAKE_ENCRYPTION_KEY: 'dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktMTIzNDU=' },
   },
   resolve: { conditions: ['workspace'] },
 });

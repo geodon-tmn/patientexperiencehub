@@ -72,6 +72,11 @@ export function ManagePage() {
     onSuccess: (a) => onSuccess(a, 'Your appointment has been moved.'),
     onError: (e) => { setError(e.message); if (e instanceof ApiError && e.code === 'slot_unavailable') qc.invalidateQueries({ queryKey: ['availability'] }); },
   });
+  const confirmAttend = useMutation({
+    mutationFn: () => post<ManagedAppointment>(`/public/manage/${token}/confirm`),
+    onSuccess: (a) => onSuccess(a, 'Thank you — we’ve noted that you’ll be there.'),
+    onError: (e) => setError(e.message),
+  });
   const cancel = useMutation({
     mutationFn: () => post<ManagedAppointment>(`/public/manage/${token}/cancel`, { reason: reason.trim() || undefined }),
     onSuccess: (a) => onSuccess(a, 'Your appointment has been cancelled.'),
@@ -118,6 +123,18 @@ export function ManagePage() {
 
           {mode === 'view' && !cancelled && (
             <div className="mt-6 space-y-4">
+              {a.canConfirmAttendance && (
+                <div className="rounded-lg border border-teal-soft bg-ice p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-[15px] text-deep"><span className="font-semibold">Will you be there?</span> Let us know so we can plan your visit.</p>
+                  <button type="button" className="btn btn-primary" disabled={confirmAttend.isPending} onClick={() => confirmAttend.mutate()} data-testid="button-confirm-attendance">{confirmAttend.isPending ? 'Saving…' : 'Yes, I’ll be there'}</button>
+                </div>
+              )}
+              {a.intake.available && (
+                <Link to={`/manage/${token}/intake`} className="flex items-center justify-between gap-3 rounded-lg border border-line p-4 hover:bg-ice">
+                  <span className="text-[15px]"><span className="font-semibold text-deep">Health questionnaire</span><span className="block text-muted">{a.intake.submittedAt ? 'Received — thank you. Open to update your answers.' : 'Please complete before your visit (about 3 minutes).'}</span></span>
+                  <span className="link-text">{a.intake.submittedAt ? 'Update' : 'Start'}</span>
+                </Link>
+              )}
               {!a.canChange && a.changeBlockedReason && <Notice>{a.changeBlockedReason}</Notice>}
               <div className="flex flex-col sm:flex-row flex-wrap gap-3">
                 {a.canChange && (
@@ -163,6 +180,14 @@ export function ManagePage() {
               </div>
             </div>
           )}
+
+          {a.feedbackToken && (
+            <div className="mt-6 rounded-lg border border-teal-soft bg-ice p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-[15px] text-deep"><span className="font-semibold">How was your visit?</span> We’d love your feedback.</p>
+              <Link to={`/feedback/${a.feedbackToken}`} className="btn btn-primary">Leave feedback</Link>
+            </div>
+          )}
+          {error && mode === 'view' && <p role="alert" className="mt-4 text-[15px] text-error">{error}</p>}
 
           {cancelled && (
             <div className="mt-6 flex flex-col sm:flex-row gap-3">

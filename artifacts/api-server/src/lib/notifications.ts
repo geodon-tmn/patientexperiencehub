@@ -12,7 +12,11 @@ export type NotificationKind =
   | 'booking_confirmation'
   | 'booking_rescheduled'
   | 'booking_cancelled'
-  | 'reminder';
+  | 'reminder'
+  | 'attendance_request'
+  | 'feedback_request'
+  | 'recall_reminder'
+  | 'waitlist_offer';
 
 export interface Provider {
   channel: string;
@@ -50,13 +54,16 @@ export function renderMessage(kind: NotificationKind, c: Ctx) {
     case 'booking_cancelled':
       return `Hi ${c.firstName}, your ${c.practiceName} appointment on ${when} has been cancelled. Call us any time to rebook.`;
     case 'reminder':
-      return `Hi ${c.firstName}, a reminder of your ${c.practiceName} appointment on ${when}.${link}`;
+    case 'attendance_request':
+      return `Hi ${c.firstName}, a reminder of your ${c.typeLabel} appointment at ${c.practiceName} on ${when}. Please confirm you can make it, or let us know if you need to change it.${link}`;
+    default:
+      return '';
   }
 }
 
 export async function enqueue(params: {
   kind: NotificationKind;
-  appointmentId: string;
+  appointmentId: string | null;
   patientId: string;
   to: string;
   body: string;
